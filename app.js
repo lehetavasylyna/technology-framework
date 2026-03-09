@@ -33,6 +33,15 @@ function getRequestBody(req) {
   });
 }
 
+function parseIdFromPath(pathname) {
+  const parts = pathname.split("/").filter(Boolean); // ['books','2']
+  if (parts.length === 2 && parts[0] === "books") {
+    const id = Number(parts[1]);
+    if (Number.isInteger(id) && id > 0) return id;
+  }
+  return null;
+}
+
 const server = createServer(async (req, res) => {
   try {
     console.log(
@@ -56,6 +65,16 @@ const server = createServer(async (req, res) => {
         );
       }
       return sendJSON(res, 200, { count: results.length, items: results });
+    }
+
+    if (method === "GET" && pathname.startsWith("/books/")) {
+      const id = parseIdFromPath(pathname);
+      if (!id) return sendJSON(res, 400, { error: "Invalid id" });
+
+      const found = BOOKS.find((b) => b.id === id);
+      if (!found) return sendJSON(res, 404, { error: "Not Found" });
+
+      return sendJSON(res, 200, found);
     }
 
     if (method === "POST" && pathname === "/books") {
